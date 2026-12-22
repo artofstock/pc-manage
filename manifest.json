@@ -1,5 +1,5 @@
 {
-  "name": "PC 자산관리 스캐너",
+  "name": "PC 자산관리",
   "short_name": "PC관리",
   "description": "PC 라벨 QR 스캔 및 점검/수리 이력 관리",
   "start_url": "./index.html",

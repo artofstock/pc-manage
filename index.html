@@ -4,154 +4,160 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="theme-color" content="#0f172a">
-<title>PC 자산관리 스캐너</title>
+<link rel="icon" href="icons/icon-192.png">
+<title>PC 자산관리</title>
 <link rel="manifest" href="manifest.json">
 <link rel="apple-touch-icon" href="icons/icon-192.png">
 <style>
   :root {
-    --bg: #0f172a; --panel: #1e293b; --panel2: #263449; --accent: #38bdf8;
-    --text: #e2e8f0; --muted: #94a3b8; --border: #334155; --danger: #f87171; --ok: #34d399;
+    color-scheme: light dark;
+    --bg: #f3f5f8; --panel: #ffffff; --press: #eaeff5; --accent: #0b6fb8; --on-accent: #ffffff;
+    --text: #14202f; --muted: #5a6878; --border: #dde3ea; --field: #8592a3; --danger: #b42318;
+    --bar: #0f172a; --toast: #14202f; --on-toast: #ffffff;
   }
-  * { box-sizing: border-box; }
+  @media (prefers-color-scheme: dark) {
+    :root {
+      --bg: #0f172a; --panel: #1b2638; --press: #26344a; --accent: #5cc2f5; --on-accent: #06202e;
+      --text: #e6ecf4; --muted: #9fadbf; --border: #2f3d52; --field: #71829a; --danger: #ff9d92;
+      --toast: #e6ecf4; --on-toast: #14202f;
+    }
+  }
+  * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
   html, body { height: 100%; margin: 0; }
   body {
-    background: var(--bg); color: var(--text);
-    font-family: -apple-system, BlinkMacSystemFont, "Malgun Gothic", "Apple SD Gothic Neo", sans-serif;
-    padding-top: env(safe-area-inset-top, 0px);
-    padding-bottom: env(safe-area-inset-bottom, 0px);
-    display: flex; flex-direction: column; min-height: 100%;
+    background: var(--bg); color: var(--text); font-size: 16px; line-height: 1.5;
+    font-family: system-ui, -apple-system, "Apple SD Gothic Neo", "Noto Sans KR", "Malgun Gothic", sans-serif;
+    word-break: keep-all; overflow-wrap: anywhere;
   }
-  header {
-    padding: 14px 16px calc(10px + env(safe-area-inset-top, 0px));
-    background: var(--panel); border-bottom: 1px solid var(--border);
-    position: sticky; top: 0; z-index: 5;
-  }
-  header h1 { font-size: 17px; margin: 0; }
-  main { flex: 1; padding: 12px 14px 90px; overflow-y: auto; }
+  button, input, textarea { font: inherit; color: inherit; }
+  :focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+  .hidden { display: none !important; }
+  svg.i { width: 22px; height: 22px; fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; flex: none; }
+
+  header { background: var(--bar); color: #fff; padding: calc(14px + env(safe-area-inset-top, 0px)) 18px 14px; position: sticky; top: 0; z-index: 5; }
+  header h1 { font-size: 18px; line-height: 1.4; margin: 0; }
+  main { max-width: 640px; margin: 0 auto; padding: 18px 16px calc(100px + env(safe-area-inset-bottom, 0px)); }
   .tab-panel { display: none; }
   .tab-panel.active { display: block; }
-  .tabbar {
-    position: fixed; left: 0; right: 0; bottom: 0; display: flex;
-    background: var(--panel); border-top: 1px solid var(--border);
-    padding-bottom: env(safe-area-inset-bottom, 0px); z-index: 10;
-  }
-  .tabbar button {
-    flex: 1; background: none; border: none; color: var(--muted);
-    padding: 12px 0 10px; font-size: 12px; display: flex; flex-direction: column; align-items: center; gap: 2px;
-  }
-  .tabbar button.active { color: var(--accent); }
-  .tabbar button .ic { font-size: 19px; }
-  .btn {
-    display: inline-block; background: var(--panel2); color: var(--text);
-    border: 1px solid var(--border); border-radius: 10px; padding: 11px 16px;
-    font-size: 14px; margin: 6px 0; width: 100%; text-align: center;
-  }
-  .btn.primary { background: var(--accent); color: #06202e; border-color: var(--accent); font-weight: 600; }
-  .btn.secondary { background: transparent; }
-  .hidden { display: none !important; }
-  #reader { width: 100%; border-radius: 12px; overflow: hidden; margin-top: 10px; }
-  .card { background: var(--panel); border: 1px solid var(--border); border-radius: 12px; padding: 12px 14px; margin: 10px 0; }
-  .card.small { padding: 10px 12px; margin: 8px 0; }
-  .field-row { display: flex; justify-content: space-between; padding: 4px 0; font-size: 13.5px; border-bottom: 1px dashed var(--border); }
-  .field-row:last-child { border-bottom: none; }
-  .field-label { color: var(--muted); }
-  .field-value { text-align: right; }
-  label { display: block; font-size: 13px; color: var(--muted); margin: 8px 0 4px; }
-  input, textarea { width: 100%; background: var(--panel2); border: 1px solid var(--border); border-radius: 8px; color: var(--text); padding: 9px 10px; font-size: 14px; }
-  h3 { margin: 4px 0 8px; font-size: 16px; }
-  h4 { margin: 14px 0 6px; font-size: 14px; color: var(--muted); }
-  .muted { color: var(--muted); font-size: 12.5px; }
-  #searchBox { margin-bottom: 10px; }
-  .list-item { background: var(--panel); border: 1px solid var(--border); border-radius: 10px; padding: 10px 12px; margin-bottom: 8px; }
-  .li-title { font-size: 14.5px; font-weight: 600; }
-  .li-sub { font-size: 12.5px; color: var(--muted); margin-top: 2px; }
-  .modal { position: fixed; inset: 0; background: rgba(0,0,0,.55); z-index: 20; display: flex; align-items: flex-end; }
-  .modal.hidden { display: none; }
-  .modal-inner { background: var(--bg); width: 100%; max-height: 88vh; overflow-y: auto; border-radius: 16px 16px 0 0; padding: 16px 16px calc(24px + env(safe-area-inset-bottom,0px)); }
-  .modal-top { display: flex; justify-content: flex-end; }
-  #toast { position: fixed; left: 50%; bottom: 78px; transform: translate(-50%, 12px); background: #0b1220; border: 1px solid var(--border); color: var(--text); padding: 9px 16px; border-radius: 20px; font-size: 13px; opacity: 0; transition: all .25s; z-index: 30; }
-  #toast.show { opacity: 1; transform: translate(-50%, 0); }
-  .btn.danger { color: var(--danger); border-color: #7f3a3a; background: transparent; }
-  .btn.small { width: auto; padding: 8px 14px; font-size: 13px; margin: 4px 0; }
+
+  .tabbar { position: fixed; inset: auto 0 0; display: flex; background: var(--panel); border-top: 1px solid var(--border); padding-bottom: env(safe-area-inset-bottom, 0px); z-index: 10; }
+  .tabbar button { flex: 1; min-height: 60px; background: none; border: 0; color: var(--muted); font-size: 13px; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 2px; }
+  .tabbar button.active { color: var(--accent); font-weight: 700; }
+
+  .btn { display: flex; align-items: center; justify-content: center; gap: 8px; width: 100%; min-height: 50px; margin: 10px 0 0; padding: 10px 16px; background: var(--panel); border: 1px solid var(--border); border-radius: 12px; font-weight: 600; }
+  .btn:active { background: var(--press); }
   .btn:disabled { opacity: .5; }
-  .btn-row { display: flex; gap: 8px; flex-wrap: wrap; margin: 6px 0; }
-  .btn-row .btn { flex: 1; width: auto; }
-  .card.warn { border-color: #b7791f; }
-  .diff-row { display: flex; align-items: flex-start; gap: 10px; padding: 8px 0; border-bottom: 1px dashed var(--border); color: var(--text); font-size: 13.5px; margin: 0; }
-  .diff-row:last-of-type { border-bottom: none; }
-  .diff-text { flex: 1; word-break: break-all; }
-  .diff-name { font-weight: 600; }
-  .diff-old { color: var(--muted); text-decoration: line-through; }
-  .diff-new { color: var(--ok); }
-  .opt-row { display: flex; align-items: center; gap: 10px; color: var(--text); font-size: 13.5px; margin: 6px 0; }
-  input[type="checkbox"], input[type="radio"] { width: auto; margin: 0; }
-  select { width: 100%; background: var(--panel2); border: 1px solid var(--border); border-radius: 8px; color: var(--text); padding: 9px 10px; font-size: 14px; }
-  .exp-desc { font-size: 12.5px; color: var(--muted); line-height: 1.6; margin: 6px 0 16px; }
+  .btn.primary { background: var(--accent); color: var(--on-accent); border-color: var(--accent); }
+  .btn.primary:active { filter: brightness(.9); }
+  .btn.danger { color: var(--danger); }
+  .btn.mini { width: auto; min-height: 44px; padding: 6px 14px; font-size: 14px; }
+
+  .scan-start { min-height: 176px; flex-direction: column; gap: 12px; margin: 0; border-radius: 18px; font-size: 19px; }
+  .scan-start svg.i { width: 54px; height: 54px; stroke-width: 1.5; }
+  #reader { width: 100%; border-radius: 18px; overflow: hidden; }
+  .lead { margin: 14px 2px 4px; color: var(--muted); font-size: 15px; }
+
+  .card { background: var(--panel); border: 1px solid var(--border); border-radius: 14px; padding: 16px; margin: 14px 0; }
+  .field-row { display: flex; justify-content: space-between; gap: 18px; padding: 7px 0; font-size: 15px; }
+  .field-label { color: var(--muted); flex: none; }
+  .field-value { text-align: right; min-width: 0; }
+  label { display: block; font-size: 14px; font-weight: 600; margin: 14px 0 0; }
+  label:first-of-type { margin-top: 0; }
+  input, textarea { display: block; width: 100%; min-height: 48px; margin-top: 6px; background: var(--panel); border: 1px solid var(--field); border-radius: 10px; padding: 10px 12px; font-size: 16px; font-weight: 400; }
+  input:focus, textarea:focus { outline: 2px solid var(--accent); outline-offset: -1px; border-color: var(--accent); }
+  ::placeholder { color: var(--muted); opacity: 1; }
+  h3 { margin: 0; font-size: 20px; line-height: 1.35; }
+  h4 { margin: 0 0 12px; font-size: 17px; }
+  .muted { color: var(--muted); font-size: 14px; font-weight: 400; }
+  #scanResult { scroll-margin-top: calc(60px + env(safe-area-inset-top, 0px)); }
+  .badge { display: inline-block; margin: 22px 0 4px; font-size: 14px; font-weight: 700; color: var(--accent); }
+  .exp-desc { font-size: 15px; color: var(--muted); margin: 6px 0 8px; }
+
+  #pcCount { margin: 12px 2px 8px; }
+  #pcList:not(:empty) { background: var(--panel); border: 1px solid var(--border); border-radius: 14px; overflow: hidden; }
+  .list-item { display: block; width: 100%; text-align: left; background: none; border: 0; border-bottom: 1px solid var(--border); padding: 13px 16px; }
+  .list-item:last-child { border-bottom: 0; }
+  .list-item:active { background: var(--press); }
+  .empty { margin: 0; padding: 30px 20px; text-align: center; color: var(--muted); font-size: 15px; }
+  .li-title { font-weight: 700; }
+  .li-sub { font-size: 14px; color: var(--muted); margin-top: 2px; white-space: pre-line; }
+
+  .modal { position: fixed; inset: 0; background: rgba(8, 14, 26, .55); z-index: 20; display: flex; align-items: flex-end; justify-content: center; }
+  .modal-inner { background: var(--bg); width: 100%; max-width: 640px; max-height: 92dvh; overflow-y: auto; border-radius: 20px 20px 0 0; padding: 0 16px calc(24px + env(safe-area-inset-bottom, 0px)); }
+  .modal-top { position: sticky; top: 0; display: flex; justify-content: flex-end; background: var(--bg); padding: 8px 0 4px; }
+  .icon-btn { width: 44px; height: 44px; display: grid; place-items: center; background: none; border: 0; border-radius: 12px; margin-right: -8px; }
+
+  dialog { width: min(400px, calc(100% - 32px)); border: 0; border-radius: 18px; padding: 22px; background: var(--panel); color: var(--text); }
+  dialog::backdrop { background: rgba(8, 14, 26, .55); }
+  dialog h3 { font-size: 18px; }
+  dialog p { margin: 8px 0 0; color: var(--muted); font-size: 15px; white-space: pre-line; }
+  .dlg-row { display: flex; gap: 10px; margin-top: 10px; }
+
+  #toast { position: fixed; left: 50%; bottom: calc(76px + env(safe-area-inset-bottom, 0px)); width: max-content; max-width: calc(100% - 32px); transform: translate(-50%, 12px); background: var(--toast); color: var(--on-toast); padding: 11px 18px; border-radius: 12px; font-size: 15px; opacity: 0; pointer-events: none; transition: opacity .2s, transform .2s; z-index: 30; }
+  #toast.show { opacity: 1; transform: translate(-50%, 0); }
+  @media (prefers-reduced-motion: reduce) { #toast { transition: none; } }
 </style>
 </head>
 <body>
 
-<header><h1>📟 PC 자산관리 스캐너 <small id="appVer" style="font-size:11px;color:var(--muted);font-weight:400;">v?</small></h1></header>
+<header><h1>PC 자산관리</h1></header>
 
 <main>
   <!-- 스캔 탭 -->
   <section id="tab-scan" class="tab-panel active">
-    <p class="muted">PC에 붙은 QR 라벨을 스캔하면 자동으로 조회/등록되고, 바로 점검 기록을 남길 수 있습니다.</p>
-    <button class="btn primary" id="scanStartBtn">📷 QR 스캔 시작</button>
-    <button class="btn hidden" id="scanStopBtn">■ 스캔 중지</button>
+    <button class="btn primary scan-start" id="scanStartBtn"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 8V5a1 1 0 0 1 1-1h3M16 4h3a1 1 0 0 1 1 1v3M20 16v3a1 1 0 0 1-1 1h-3M8 20H5a1 1 0 0 1-1-1v-3M8 8h3v3H8zM14 8h2M14 11h2M8 14v2M11 14h2v2M16 14v2"/></svg>QR 라벨 스캔</button>
     <div id="reader"></div>
-    <button class="btn secondary" id="manualBtn">⌨️ 자산번호 직접 입력 (QR 인식 불가 시)</button>
+    <button class="btn hidden" id="scanStopBtn">스캔 중지</button>
+    <p class="lead" id="scanLead">PC에 붙은 라벨을 스캔하면 정보를 불러오고, 처음 보는 PC는 자동으로 등록합니다.</p>
+    <button class="btn" id="manualBtn">자산번호 직접 입력</button>
     <div id="scanResult" class="hidden"></div>
   </section>
 
   <!-- 목록 탭 -->
   <section id="tab-list" class="tab-panel">
-    <input type="text" id="searchBox" placeholder="자산번호 / 호스트 / IP / 위치 검색">
-    <div id="pcCount" class="muted" style="margin-bottom:8px;"></div>
+    <input type="search" id="searchBox" aria-label="PC 검색" placeholder="자산번호, 호스트, IP, 위치 검색">
+    <div id="pcCount" class="muted"></div>
     <div id="pcList"></div>
   </section>
 
   <!-- 내보내기 탭 -->
   <section id="tab-export" class="tab-panel">
-    <div class="card">
-      <h3>데이터 내보내기</h3>
-      <p class="exp-desc">
-        스캔·기록한 데이터를 CSV로 내려받은 뒤, 카카오톡/이메일/USB 등으로
-        PC에 전달하여 <b>PC 통합관리 프로그램</b>에서 가져오기(Import) 하세요.
-      </p>
-      <button class="btn primary" id="exportAllBtn">⬇️ PC 목록 + 점검이력 함께 내보내기</button>
-      <button class="btn" id="exportPcsBtn">PC 목록만 CSV로 내보내기</button>
-      <button class="btn" id="exportRepairsBtn">점검이력만 CSV로 내보내기</button>
-    </div>
-    <div class="card">
-      <h3>데이터 불러오기</h3>
-      <p class="exp-desc">
-        내보내기로 만든 CSV(PC 목록 / 점검이력)를 선택하면 현재 데이터와 비교한 <b>미리보기</b>를 보여 주고,
-        확인 후 병합합니다. 두 파일을 한꺼번에 선택해도 됩니다. 같은 점검이력은 중복 없이 한 번만 들어옵니다.
-      </p>
-      <input type="file" id="importFile" accept=".csv,text/csv" multiple class="hidden">
-      <button class="btn primary" id="importBtn">⬆️ CSV 파일 불러오기</button>
-      <div id="importPreview" class="hidden"></div>
-    </div>
+    <h3>사무실 PC로 보내기</h3>
+    <p class="exp-desc">점검을 마치면 데이터를 보내 두세요. 받은 CSV 파일은 PC 통합관리 프로그램의 'CSV 가져오기'로 불러옵니다.</p>
+    <button class="btn primary hidden" id="shareBtn">카카오톡, 이메일 등으로 보내기</button>
+    <button class="btn primary" id="exportAllBtn">모두 파일로 저장</button>
+    <button class="btn" id="exportPcsBtn">PC 목록만 저장</button>
+    <button class="btn" id="exportRepairsBtn">점검이력만 저장</button>
   </section>
 </main>
 
-<div class="tabbar">
-  <button data-tab="scan" class="active"><span class="ic">📷</span>스캔</button>
-  <button data-tab="list"><span class="ic">🗂️</span>목록</button>
-  <button data-tab="export"><span class="ic">💾</span>데이터</button>
-</div>
+<nav class="tabbar">
+  <button data-tab="scan" class="active"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 8V5a1 1 0 0 1 1-1h3M16 4h3a1 1 0 0 1 1 1v3M20 16v3a1 1 0 0 1-1 1h-3M8 20H5a1 1 0 0 1-1-1v-3M8 8h3v3H8zM14 8h2M14 11h2M8 14v2M11 14h2v2M16 14v2"/></svg>스캔</button>
+  <button data-tab="list"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M8 6h12M8 12h12M8 18h12M4 6h.01M4 12h.01M4 18h.01"/></svg>목록</button>
+  <button data-tab="export"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 15V4M8 8l4-4 4 4M5 13v6a1 1 0 0 0 1 1h12a1 1 0 0 0 1-1v-6"/></svg>보내기</button>
+</nav>
 
-<div id="detailModal" class="modal hidden">
+<div id="detailModal" class="modal hidden" role="dialog" aria-modal="true" aria-label="PC 상세 정보">
   <div class="modal-inner">
-    <div class="modal-top"><button class="btn secondary" id="detailClose" style="width:auto;padding:8px 14px;">닫기 ✕</button></div>
+    <div class="modal-top"><button class="icon-btn" id="detailClose" aria-label="닫기"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg></button></div>
     <div id="detailBody"></div>
   </div>
 </div>
 
-<div id="toast"></div>
+<dialog id="askDialog">
+  <form method="dialog">
+    <h3 id="askTitle"></h3>
+    <p id="askMessage"></p>
+    <input id="askInput" autocomplete="off" autocapitalize="characters" aria-labelledby="askTitle">
+    <div class="dlg-row">
+      <button class="btn" type="button" id="askCancel">취소</button>
+      <button class="btn" id="askOk"></button>
+    </div>
+  </form>
+</dialog>
 
-<script src="https://cdn.jsdelivr.net/npm/html5-qrcode@2.3.8/html5-qrcode.min.js"></script>
+<div id="toast" role="status"></div>
+<script src="vendor/html5-qrcode.min.js"></script>
 <script src="app.js"></script>
 </body>
 </html>
